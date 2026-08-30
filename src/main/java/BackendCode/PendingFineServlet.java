@@ -22,7 +22,6 @@ import com.google.gson.Gson;
 @WebServlet("/PendingFineServlet")
 public class PendingFineServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    
     private static final String DB_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&serverTimezone=UTC";
     private static final String DB_USER = "avnadmin";
     private static final String DB_PASS = "AVNS_M_y84BDpUY38oAAS0w1";
@@ -48,8 +47,7 @@ public class PendingFineServlet extends HttpServlet {
             Class.forName("com.mysql.cj.jdbc.Driver");
             try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
                 
-                // Fetch active issued or overdue records
-                String query = "SELECT issue_id, crn, student_name,accession_number, contact, due_date, status FROM book_issues WHERE status != 'RETURNED'";
+                String query = "SELECT issue_id, crn, student_name, accession_number, contact, due_date, status FROM book_issues WHERE status != 'RETURNED'";
                 
                 try (PreparedStatement pstmt = conn.prepareStatement(query);
                      ResultSet rs = pstmt.executeQuery()) {
@@ -66,16 +64,15 @@ public class PendingFineServlet extends HttpServlet {
                         String calculatedStatus = "ISSUED";
 
                         if (daysLate > 0) {
-                            // ₹5 per day fine calculation
-                            fineAmount = daysLate * 5.0;
+                            fineAmount = daysLate * 5.0; // EXACTLY 5 Rs PER DAY
                             
-                            if (daysLate > 20) {
-                                calculatedStatus = "DEFAULTER"; // 20+ days late = Defaulter (Red)
+                            // DEFAULTER THRESHOLD: 15 days
+                            if (daysLate >= 15) {
+                                calculatedStatus = "DEFAULTER"; 
                             } else {
-                                calculatedStatus = "OVERDUE";   // 1 to 20 days late = Overdue (Yellow)
+                                calculatedStatus = "OVERDUE";   
                             }
                             
-                            // Automatically update the status and fine in database
                             String updateSql = "UPDATE book_issues SET fine_amount = ?, status = ? WHERE issue_id = ?";
                             try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
                                 updateStmt.setDouble(1, fineAmount);
@@ -87,7 +84,6 @@ public class PendingFineServlet extends HttpServlet {
                             calculatedStatus = currentStatus;
                         }
 
-                        // Aggregate response entry
                         Map<String, Object> item = new HashMap<>();
                         item.put("crn", rs.getString("crn"));
                         item.put("name", rs.getString("student_name"));
@@ -97,7 +93,6 @@ public class PendingFineServlet extends HttpServlet {
                         item.put("totalFine", fineAmount);
                         item.put("status", calculatedStatus);
                         
-                        // Include if fines apply or status is overdue/defaulter
                         if (fineAmount > 0 || calculatedStatus.equals("OVERDUE") || calculatedStatus.equals("DEFAULTER")) {
                             fineList.add(item);
                         }

@@ -2,7 +2,6 @@ package BackendCode;
 
 import java.io.*;
 import java.sql.*;
-import java.text.SimpleDateFormat;
 import java.util.*;
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebServlet;
@@ -52,7 +51,39 @@ public class IssueBook extends HttpServlet {
             conn.setAutoCommit(false);
             
             try {
-                // 1. Check if the book exists in the catalog (booksdata)
+                // BACKEND DEFAULTER SECURITY BLOCK
+                String checkDefaulterSql = "SELECT DATEDIFF(CURDATE(), due_date) AS days_late, status FROM book_issues WHERE crn = ? AND status != 'RETURNED'";
+                try (PreparedStatement defStmt = conn.prepareStatement(checkDefaulterSql)) {
+                    defStmt.setString(1, crn);
+                    ResultSet defRs = defStmt.executeQuery();
+                    
+                    boolean isDefaulter = false;
+                    long pendingFine = 0;
+                    
+                    while (defRs.next()) {
+                        long daysLate = defRs.getLong("days_late");
+                        String status = defRs.getString("status");
+                        
+                        if (daysLate > 0) {
+                            pendingFine += (daysLate * 5); // 5 Rs/day
+                            // DEFAULTER THRESHOLD: 15 DAYS
+                            if (daysLate >= 15 || "DEFAULTER".equalsIgnoreCase(status)) {
+                                isDefaulter = true;
+                            }
+                        } else if ("DEFAULTER".equalsIgnoreCase(status)) {
+                            isDefaulter = true;
+                        }
+                    }
+                    
+                    if (isDefaulter) {
+                        result.put("success", false);
+                        result.put("isDefaulter", true); 
+                        result.put("message", "You are a DEFAULTER. Total pending fine is ₹" + pendingFine + ". Book not issued.");
+                        out.print(new Gson().toJson(result));
+                        return;
+                    }
+                }
+
                 String checkCatalogSql = "SELECT book_name FROM booksdata WHERE accession_number = ?";
                 try (PreparedStatement catalogStmt = conn.prepareStatement(checkCatalogSql)) {
                     catalogStmt.setInt(1, accessionNum);
@@ -67,7 +98,6 @@ public class IssueBook extends HttpServlet {
                     }
                 }
 
-                // 2. Check if the book is already active/issued to someone else
                 String checkBookSql = "SELECT status FROM book_issues WHERE accession_number = ? AND status != 'RETURNED'";
                 try (PreparedStatement checkStmt = conn.prepareStatement(checkBookSql)) {
                     checkStmt.setInt(1, accessionNum);
@@ -81,7 +111,6 @@ public class IssueBook extends HttpServlet {
                     }
                 }
                 
-                // 3. Insert new issue record
                 String insertSql = "INSERT INTO book_issues (crn, student_name, contact, course, " +
                                  "accession_number, book_title, author, edition, issue_date, due_date, status, fine_amount) " +
                                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, 'ISSUED', 0.0)";

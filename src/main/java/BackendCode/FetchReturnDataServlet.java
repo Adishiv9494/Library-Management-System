@@ -20,7 +20,6 @@ import com.google.gson.Gson;
 @WebServlet("/FetchReturnData")
 public class FetchReturnDataServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    
     private static final String DB_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&serverTimezone=UTC";
     private static final String DB_USER = "avnadmin";
     private static final String DB_PASS = "AVNS_M_y84BDpUY38oAAS0w1";
@@ -49,7 +48,7 @@ public class FetchReturnDataServlet extends HttpServlet {
                 
                 String sql = "SELECT issue_id, crn, student_name, contact, course, accession_number, " +
                              "book_title, author, edition, issue_date, due_date, status, fine_amount " +
-                             "FROM book_issues WHERE crn = ? AND accession_number = ? ORDER BY issue_id DESC LIMIT 1";
+                             "FROM book_issues WHERE crn = ? AND accession_number = ? AND status != 'RETURNED' ORDER BY issue_id DESC LIMIT 1";
                 
                 try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                     pstmt.setString(1, crn.trim().toUpperCase());
@@ -64,17 +63,16 @@ public class FetchReturnDataServlet extends HttpServlet {
                             long daysOverdue = 0;
                             String calculatedStatus = currentStatus != null ? currentStatus : "PENDING";
 
-                            if (!"RETURNED".equalsIgnoreCase(calculatedStatus) && sqlDueDate != null) {
+                            if (sqlDueDate != null) {
                                 LocalDate dueDate = sqlDueDate.toLocalDate();
                                 long diff = ChronoUnit.DAYS.between(dueDate, today);
 
                                 if (diff > 0) {
                                     daysOverdue = diff;
-                                    // ₹5 per day fine category
-                                    fineAmount = daysOverdue * 5.0;
+                                    fineAmount = daysOverdue * 5.0; // EXACTLY 5 Rs PER DAY
 
-                                    // 20 days unreturned = Defaulter, else Overdue
-                                    if (daysOverdue >= 20) {
+                                    // DEFAULTER THRESHOLD: 15 days
+                                    if (daysOverdue >= 15) {
                                         calculatedStatus = "DEFAULTER";
                                     } else {
                                         calculatedStatus = "OVERDUE";
@@ -83,7 +81,6 @@ public class FetchReturnDataServlet extends HttpServlet {
                                     calculatedStatus = "ON DUE";
                                 }
 
-                                // Update DB record automatically
                                 String updateSql = "UPDATE book_issues SET fine_amount = ?, status = ? WHERE issue_id = ?";
                                 try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
                                     updateStmt.setDouble(1, fineAmount);
@@ -113,7 +110,7 @@ public class FetchReturnDataServlet extends HttpServlet {
                             result.put("data", dataMap);
                         } else {
                             result.put("success", false);
-                            result.put("message", "No active issue record found for this CRN and Accession Number.");
+                            result.put("message", "No active issue record found. The book may have already been returned.");
                         }
                     }
                 }

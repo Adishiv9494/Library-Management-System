@@ -29,7 +29,7 @@ public class ReturnBookServlet extends HttpServlet {
 
         String issueIdStr = request.getParameter("issueId");
         if (issueIdStr == null || issueIdStr.trim().isEmpty()) {
-            issueIdStr = request.getParameter("issue_id"); // fallback parameter check
+            issueIdStr = request.getParameter("issue_id"); 
         }
 
         if (issueIdStr == null || issueIdStr.trim().isEmpty()) {
@@ -44,7 +44,8 @@ public class ReturnBookServlet extends HttpServlet {
             Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
-                String sql = "UPDATE book_issues SET status = 'RETURNED', return_date = CURDATE() WHERE issue_id = ?";
+                // Modified SQL: Ensure we do not modify records that are already returned
+                String sql = "UPDATE book_issues SET status = 'RETURNED', return_date = CURDATE() WHERE issue_id = ? AND status != 'RETURNED'";
                 try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                     pstmt.setInt(1, issueId);
                     int rows = pstmt.executeUpdate();
@@ -54,7 +55,7 @@ public class ReturnBookServlet extends HttpServlet {
                         result.put("message", "Book submitted and returned successfully!");
                     } else {
                         result.put("success", false);
-                        result.put("message", "Return failed: Record not found.");
+                        result.put("message", "Return failed: Record not found or book already returned.");
                     }
                 }
             }
