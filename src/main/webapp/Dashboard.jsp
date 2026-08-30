@@ -2,12 +2,10 @@
 <%@ page import="java.util.Base64" %>
 <%@ page import="java.sql.*" %>
 <%
-// Set cache control headers
 response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 response.setHeader("Pragma", "no-cache");
 response.setDateHeader("Expires", 0);
 
-// Get user details from session
 String email = (String) session.getAttribute("email");
 String firstName = (String) session.getAttribute("first_name");
 String lastName = (String) session.getAttribute("last_name");
@@ -15,7 +13,6 @@ String contactNumber = (String) session.getAttribute("contact_number");
 String profileImage = (String) session.getAttribute("profile_image");
 String address = (String) session.getAttribute("address");
 
-// STRICT SECURITY CHECK
 if (email == null || email.trim().isEmpty()) {
     response.sendRedirect("Login.jsp");
     return;
@@ -39,7 +36,6 @@ if (firstName != null && !firstName.isEmpty() && lastName != null && !lastName.i
     initials = firstName.substring(0, 1).toUpperCase();
 }
 
-// Fetch Profile Data if missing
 if (contactNumber == null || profileImage == null || address == null) {
     try {
         Class.forName("com.mysql.cj.jdbc.Driver");
@@ -85,7 +81,6 @@ if (contactNumber == null || profileImage == null || address == null) {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-   
     <link rel="icon" type="image/x-icon" href="logo2.jpg">
     <title>Admin Dashboard</title>
     
@@ -94,7 +89,6 @@ if (contactNumber == null || profileImage == null || address == null) {
         
         * { font-family: "Ubuntu", sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
         
-        /* MATCHED EXACTLY WITH STUDENT DASHBOARD CSS VARIABLES */
         :root { 
             --blue: #2a2185; 
             --white: #fff; 
@@ -105,10 +99,56 @@ if (contactNumber == null || profileImage == null || address == null) {
             --dark-bg-card: #333; 
         }
         
-        body { min-height: 100vh; overflow-x: hidden; background: var(--gray); transition: background 0.3s ease; }
-        .container { position: relative; width: 100%; }
+        /* Interactive Mesh Background */
+        body { 
+            min-height: 100vh; overflow-x: hidden; transition: background 0.3s ease; 
+            background-color: #f4f6f9;
+            background-image: radial-gradient(rgba(0,0,0,0.03) 1.5px, transparent 1.5px), radial-gradient(rgba(0,0,0,0.03) 1.5px, transparent 1.5px);
+            background-size: 30px 30px; background-position: 0 0, 15px 15px;
+        }
+        body.dark-mode { 
+            background-color: #0a0514; color: white;
+            background-image: radial-gradient(rgba(255,255,255,0.02) 1.5px, transparent 1.5px), radial-gradient(rgba(255,255,255,0.02) 1.5px, transparent 1.5px);
+        }
+
+        /* ===== 3D Background Styles ===== */
+        .bg-3d { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; perspective: 1200px; }
+        .bg-grid { position: absolute; bottom: -30%; left: -50%; width: 200%; height: 100%; background-image: linear-gradient(rgba(78, 115, 223, 0.15) 2px, transparent 2px), linear-gradient(90deg, rgba(78, 115, 223, 0.15) 2px, transparent 2px); background-size: 60px 60px; transform-origin: top center; transform: rotateX(70deg) translateY(0); animation: gridMove 20s linear infinite; -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 80%); mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 80%); transition: background-image 0.5s ease; }
+        body.dark-mode .bg-grid { background-image: linear-gradient(rgba(136, 68, 238, 0.25) 2px, transparent 2px), linear-gradient(90deg, rgba(136, 68, 238, 0.25) 2px, transparent 2px); }
+        @keyframes gridMove { 0% { transform: rotateX(70deg) translateY(0); } 100% { transform: rotateX(70deg) translateY(60px); } }
+        .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.1s ease-out; }
+        .float-book { position: absolute; font-size: 4rem; animation: floatBook 20s ease-in-out infinite; color: rgba(78, 115, 223, 0.18); filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1)); }
+        body.dark-mode .float-book { color: rgba(255, 255, 255, 0.1); filter: drop-shadow(0 10px 20px rgba(136, 68, 238, 0.2)); }
+        .float-book:nth-child(1) { top: 10%; left: 5%; animation-delay: 0s; font-size: 5rem; transform: translateZ(50px); }
+        .float-book:nth-child(2) { top: 20%; right: 8%; animation-delay: 3s; font-size: 3.5rem; transform: translateZ(100px); }
+        .float-book:nth-child(3) { bottom: 25%; left: 10%; animation-delay: 6s; font-size: 4.5rem; transform: translateZ(20px); }
+        .float-book:nth-child(4) { bottom: 15%; right: 5%; animation-delay: 9s; font-size: 3rem; transform: translateZ(80px); }
+        .float-book:nth-child(5) { top: 50%; left: 3%; animation-delay: 12s; font-size: 3.8rem; transform: translateZ(120px); }
+        .float-book:nth-child(6) { top: 40%; right: 3%; animation-delay: 15s; font-size: 4.2rem; transform: translateZ(40px); }
+        .float-page { position: absolute; width: 40px; height: 50px; border-radius: 2px; transform: rotate(10deg) skewX(-5deg); animation: floatPage 25s ease-in-out infinite; background: rgba(78, 115, 223, 0.08); border: 1px solid rgba(78, 115, 223, 0.15); }
+        body.dark-mode .float-page { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .float-page:nth-child(7) { top: 12%; left: 22%; animation-delay: 1s; width: 35px; height: 45px; transform: translateZ(60px); }
+        .float-page:nth-child(8) { top: 28%; right: 20%; animation-delay: 5s; width: 45px; height: 55px; transform: translateZ(110px); }
+        .float-page:nth-child(9) { bottom: 18%; left: 28%; animation-delay: 8s; width: 30px; height: 40px; transform: translateZ(30px); }
+        .float-page:nth-child(10) { bottom: 38%; right: 15%; animation-delay: 12s; width: 50px; height: 60px; transform: translateZ(90px); }
+        .float-dot { position: absolute; border-radius: 50%; animation: floatDot 18s ease-in-out infinite; background: rgba(78, 115, 223, 0.08); }
+        body.dark-mode .float-dot { background: rgba(255, 255, 255, 0.04); }
+        .float-dot:nth-child(11) { top: 15%; left: 48%; width: 80px; height: 80px; animation-delay: 2s; transform: translateZ(40px); }
+        .float-dot:nth-child(12) { bottom: 28%; right: 42%; width: 120px; height: 120px; animation-delay: 7s; transform: translateZ(70px); }
+        .float-dot:nth-child(13) { top: 58%; left: 18%; width: 60px; height: 60px; animation-delay: 10s; transform: translateZ(130px); }
+        .gradient-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 1; animation: orbFloat 30s ease-in-out infinite; }
+        .gradient-orb:nth-child(14) { background: radial-gradient(circle, rgba(78, 115, 223, 0.20), transparent); top: -20%; left: -20%; width: 60%; height: 60%; animation-delay: 0s; transform: translateZ(-100px); }
+        body.dark-mode .gradient-orb:nth-child(14) { background: radial-gradient(circle, rgba(136, 68, 238, 0.25), transparent); }
+        .gradient-orb:nth-child(15) { background: radial-gradient(circle, rgba(255, 102, 0, 0.15), transparent); bottom: -20%; right: -20%; width: 60%; height: 60%; animation-delay: 15s; transform: translateZ(-100px); }
+        body.dark-mode .gradient-orb:nth-child(15) { background: radial-gradient(circle, rgba(255, 51, 102, 0.20), transparent); }
+        @keyframes floatBook { 0%, 100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-30px) rotate(5deg); } 50% { transform: translateY(20px) rotate(-5deg); } 75% { transform: translateY(-15px) rotate(3deg); } }
+        @keyframes floatPage { 0%, 100% { transform: translateY(0) rotate(10deg) skewX(-5deg); } 33% { transform: translateY(-40px) rotate(15deg) skewX(-8deg); } 66% { transform: translateY(30px) rotate(5deg) skewX(-2deg); } }
+        @keyframes floatDot { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(30px, -20px) scale(1.1); } 50% { transform: translate(-20px, 30px) scale(0.9); } 75% { transform: translate(15px, -10px) scale(1.05); } }
+        @keyframes orbFloat { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(5%, -5%) scale(1.1); } 66% { transform: translate(-5%, 5%) scale(0.9); } }
+
+        .container { position: relative; width: 100%; z-index: 1; }
         
-        .navigation { position: fixed; width: 300px; height: 100%; background: var(--blue); border-left: 10px solid var(--blue); transition: 0.5s; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; z-index: 1000;}
+        .navigation { position: fixed; top: 0; left: 0; width: 300px; height: 100vh; background: var(--blue); border-left: 10px solid var(--blue); transition: 0.5s; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; z-index: 1000;}
         .navigation.active { width: 80px; }
         
         .navigation ul { width: 100%; flex-grow: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 10px; }
@@ -156,28 +196,26 @@ if (contactNumber == null || profileImage == null || address == null) {
         #mode-toggle { background: linear-gradient(115deg, #0a0a0a, #4e54c8); border: 2px solid rgba(255, 165, 0, 0.6); color: #ff6600; border-radius: 50%; font-size: 20px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0px 5px 15px rgba(255, 165, 0, 0.5); display: flex; align-items: center; justify-content: center; width: 45px; height: 45px; }
         #mode-toggle:hover { transform: scale(1.1); }
 
-        /* MATCHED EXACTLY WITH STUDENT DASHBOARD CARDS */
+        /* Cards Glassmorphism over 3D */
         .cardBox { position: relative; width: 100%; padding: 20px; display: grid; grid-template-columns: repeat(5, 1fr); grid-gap: 15px; }
-        .cardBox .card { position: relative; background: var(--white); padding: 20px; border-radius: 20px; display: flex; justify-content: space-between; cursor: pointer; box-shadow: 0 7px 25px rgba(0, 0, 0, 0.08); transition: background 0.3s; }
-        .cardBox .card .numbers { position: relative; font-weight: 500; font-size: 2rem; color: var(--red2); }
-        .cardBox .card .cardName { color: var(--black2); font-size: 0.95rem; margin-top: 5px; }
-        .cardBox .card .iconBx { font-size: 2.5rem; color: var(--black2); }
-        .cardBox .card:hover { background: var(--blue); }
+        .cardBox .card { position: relative; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); padding: 20px; border-radius: 20px; display: flex; justify-content: space-between; cursor: pointer; box-shadow: 0 7px 25px rgba(0, 0, 0, 0.08); transition: background 0.3s; border: 1px solid rgba(255,255,255,0.5);}
+        .cardBox .card .numbers { position: relative; font-weight: 500; font-size: 2rem; color: var(--blue); }
+        .cardBox .card .cardName { color: var(--black2); font-size: 0.95rem; margin-top: 5px; font-weight: 600; }
+        .cardBox .card .iconBx { font-size: 2.5rem; color: var(--black2); transition: color 0.3s; }
+        .cardBox .card:hover { background: var(--blue); border-color: var(--blue); }
         .cardBox .card:hover .numbers, .cardBox .card:hover .cardName, .cardBox .card:hover .iconBx { color: var(--white); }
 
-        body.dark-mode { background: linear-gradient(115deg, #0a0a0a, #4e54c8); color: white; }
         body.dark-mode .navigation { background-color: #1e1e1e; color: white; border-left-color: #1e1e1e; }
         body.dark-mode .navigation ul::-webkit-scrollbar-track { background: #1e1e1e; }
         body.dark-mode .main { background: transparent; color: white; }
-        body.dark-mode .card { background-color: #333; color: white; box-shadow: 0 7px 25px rgba(0, 0, 0, 0.5); }
-        body.dark-mode .card .cardName, body.dark-mode .card .iconBx { color: #bbb; }
+        body.dark-mode .cardBox .card { background-color: rgba(22, 30, 50, 0.85); box-shadow: 0 7px 25px rgba(0, 0, 0, 0.5); border-color: rgba(255,255,255,0.1); }
+        body.dark-mode .cardBox .card .cardName, body.dark-mode .cardBox .card .iconBx { color: #bbb; }
         body.dark-mode .navigation ul li:hover a::before, body.dark-mode .navigation ul li.hovered a::before { box-shadow: 35px 35px 0 10px #1e1e1e; }
         body.dark-mode .navigation ul li:hover a::after, body.dark-mode .navigation ul li.hovered a::after { box-shadow: 35px -35px 0 10px #1e1e1e; }
-        body.dark-mode #mode-toggle { background: rgba(255, 255, 255, 0.1); color: white; border-color: white; box-shadow: none; }
         body.dark-mode .toggle { color: var(--white); }
 
-        .gallery-container { width: 100%; max-width: 1000px; margin: 30px auto; padding: 20px; position: relative; overflow: hidden; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); background: var(--white); }
-        .gallery-title { text-align: center; margin-bottom: 20px; font-size: 2rem; color: var(--blue); position: relative; }
+        .gallery-container { width: 100%; max-width: 1000px; margin: 30px auto; padding: 20px; position: relative; overflow: hidden; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); }
+        .gallery-title { text-align: center; margin-bottom: 20px; font-size: 2rem; color: var(--blue); position: relative; font-weight: 700; }
         .gallery-title::after { content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); width: 100px; height: 3px; background: var(--blue); }
         .single-slide { width: 100%; height: 400px; position: relative; overflow: hidden; border-radius: 10px; }
         .single-slide img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 1s ease-in-out; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
@@ -185,7 +223,7 @@ if (contactNumber == null || profileImage == null || address == null) {
         .slider-controls { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 10; }
         .slider-controls .dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.5); cursor: pointer; transition: all 0.3s; }
         .slider-controls .dot.active { background: var(--blue); transform: scale(1.2); }
-        body.dark-mode .gallery-container { background: #333; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        body.dark-mode .gallery-container { background: rgba(22, 30, 50, 0.85); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
         body.dark-mode .gallery-title { color: #fff; }
         body.dark-mode .gallery-title::after { background: #fff; }
         body.dark-mode .slider-controls .dot { background: rgba(255,255,255,0.3); }
@@ -212,6 +250,28 @@ if (contactNumber == null || profileImage == null || address == null) {
 </head>
 
 <body>
+    <!-- ===== 3D ANIMATED BACKGROUND ===== -->
+    <div class="bg-3d">
+        <div class="bg-grid"></div>
+        <div class="layer" id="parallaxLayer">
+            <div class="float-book"><i class="fas fa-book"></i></div>
+            <div class="float-book"><i class="fas fa-book-open"></i></div>
+            <div class="float-book"><i class="fas fa-book"></i></div>
+            <div class="float-book"><i class="fas fa-book-open"></i></div>
+            <div class="float-book"><i class="fas fa-book"></i></div>
+            <div class="float-book"><i class="fas fa-book-open"></i></div>
+            <div class="float-page"></div>
+            <div class="float-page"></div>
+            <div class="float-page"></div>
+            <div class="float-page"></div>
+            <div class="float-dot"></div>
+            <div class="float-dot"></div>
+            <div class="float-dot"></div>
+            <div class="gradient-orb"></div>
+            <div class="gradient-orb"></div>
+        </div>
+    </div>
+
     <!-- =============== Navigation ================ -->
     <div class="container">
         <div class="navigation">
@@ -275,8 +335,8 @@ if (contactNumber == null || profileImage == null || address == null) {
                 </li>
                 <li>
                     <a href="AdminViewEBooks.jsp">
-                        <span class="icon"><ion-icon name="desktop-outline"></ion-icon></span>
-                        <span class="title">View E-Books</span>
+                        <span class="icon"><ion-icon name="cloud-upload-outline"></ion-icon></span>
+                        <span class="title">Upload E-Books</span>
                     </a>
                 </li>
                 <li>
@@ -309,7 +369,7 @@ if (contactNumber == null || profileImage == null || address == null) {
         </div>
 
         <!-- ========================= Main ==================== -->
-        <div class="main">
+        <div class="main animate__animated animate__fadeIn">
             <div class="topbar">
                 <div class="toggle">
                     <ion-icon name="menu-outline"></ion-icon>
@@ -345,7 +405,7 @@ if (contactNumber == null || profileImage == null || address == null) {
                     <div class="iconBx"><ion-icon name="book-outline"></ion-icon></div>
                 </div>
                 
-                <div class="card" onclick="window.location.href='BooksRecords.jsp'">
+                <div class="card" onclick="window.location.href=''">
                     <div>
                         <div class="numbers" id="availableBookCount">0</div>
                         <div class="cardName">Available Books</div>
@@ -380,8 +440,19 @@ if (contactNumber == null || profileImage == null || address == null) {
 
             <!-- =========== Scripts =========  -->
             <script>
-    // Dark/Light Mode Toggle
     document.addEventListener("DOMContentLoaded", () => {
+        // Interactive 3D Parallax JS
+        const parallaxLayer = document.getElementById('parallaxLayer');
+        if(parallaxLayer) {
+            document.addEventListener('mousemove', function(e) {
+                if (window.innerWidth > 768) {
+                    const x = (window.innerWidth / 2 - e.pageX) / 40;
+                    const y = (window.innerHeight / 2 - e.pageY) / 40;
+                    parallaxLayer.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+                }
+            });
+        }
+
         const modeToggle = document.getElementById("mode-toggle");
         const body = document.body;
 
@@ -523,12 +594,10 @@ if (contactNumber == null || profileImage == null || address == null) {
         });
     }
 
-    // Listen for user activity
     ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(event => {
         document.addEventListener(event, resetIdleTimer, true);
     });
 
-    // Initialize the timer on page load
     resetIdleTimer();
 })();
 </script>
