@@ -1,139 +1,168 @@
-// ==========================================
-// 1. EBookActionServlet.java
-// ==========================================
 package StudentBackendCode;
 
+import BackendCode.DatabaseConnection;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.Part;
+import jakarta.servlet.http.*;
 import java.io.File;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.nio.file.Files;
+import java.sql.*;
+import java.util.UUID;
 
-@WebServlet("/EBookActionServlet")
-@MultipartConfig(
-    fileSizeThreshold = 1024 * 1024 * 2,  
-    maxFileSize = 1024 * 1024 * 50,       
-    maxRequestSize = 1024 * 1024 * 55     
-)
+@WebServlet(urlPatterns = {"/EBookActionServlet", "/ebook_uploads/*"})
+@MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 50L * 1024 * 1024,
+                 maxRequestSize = 55L * 1024 * 1024)
 public class EBookActionServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final String UPLOAD_DIR = "ebook_uploads";
-    private static final String DB_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&failOverReadOnly=false&serverTimezone=UTC";
-    private static final String DB_USER = "avnadmin";
-    private static final String DB_PASS = "AVNS_M_y84BDpUY38oAAS0w1";
+
+    private java.nio.file.Path storage() throws IOException {
+        return Files.createDirectories(java.nio.file.Paths.get(System.getenv().getOrDefault("LIB_EBOOK_DIR", System.getProperty("user.home") + File.separator + "LibraryEBooks")));
+    }
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        String action = request.getParameter("action");
-        if("count".equals(action)) {
-            try {
-                Class.forName("com.mysql.cj.jdbc.Driver");
-                Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
-                
-                // Ensure table exists on count check too
-                String createTableSQL = "CREATE TABLE IF NOT EXISTS ebooks (" +
-                                        "id INT AUTO_INCREMENT PRIMARY KEY, " +
-                                        "title VARCHAR(255) NOT NULL, " +
-                                        "author VARCHAR(255) NOT NULL, " +
-                                        "edition VARCHAR(100), " +
-                                        "description TEXT, " +
-                                        "pdf_url VARCHAR(500) NOT NULL, " +
-                                        "uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
-                                        ")";
-                try (Statement stmt = conn.createStatement()) {
-                    stmt.execute(createTableSQL);
-                }
-
-                PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM ebooks");
-                ResultSet rs = pstmt.executeQuery();
-                if (rs.next()) {
-                    response.getWriter().write(String.valueOf(rs.getInt(1)));
-                }
-                rs.close(); pstmt.close(); conn.close();
-            } catch (Exception e) {
-                response.getWriter().write("0");
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if ("/ebook_uploads".equals(request.getServletPath())) {
+            HttpSession session = request.getSession(false);
+            if (session == null || (session.getAttribute("user_id") == null && session.getAttribute("crn") == null)) {
+                response.sendError(403); return;
             }
+            String name = request.getPathInfo();
+            if (name == null || !name.matches("/[^/\\\\]+[.]([pP][dD][fF])") || name.contains("..")) {
+                response.sendError(400); return;
+            }
+            java.nio.file.Path file = storage().resolve(name.substring(1));
+            if (!Files.isRegularFile(file)) {
+                String legacy = getServletContext().getRealPath("/ebook_uploads" + name);
+                if (legacy != null) file = java.nio.file.Paths.get(legacy);
+            }
+            if (!Files.isRegularFile(file)) { response.sendError(404, "PDF file missing. Ask the librarian to restore it."); return; }
+            response.setContentType("application/pdf");
+            response.setHeader("X-Content-Type-Options", "nosniff");
+            response.setContentLengthLong(Files.size(file));
+            Files.copy(file, response.getOutputStream());
+            return;
+        }
+        response.setContentType("text/plain");
+        response.setCharacterEncoding("UTF-8");
+        if (!"count".equals(request.getParameter("action"))) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        try (Connection con = DatabaseConnection.getConnection();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM ebooks")) {
+            response.getWriter().print(rs.next() ? rs.getInt(1) : 0);
+        } catch (Exception e) {
+            log("Unable to count e-books", e);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String action = request.getParameter("action");
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
-
-            if ("upload".equals(action)) {
-                String createTableSQL = "CREATE TABLE IF NOT EXISTS ebooks (" +
-                                        "id INT AUTO_INCREMENT PRIMARY KEY, " +
-                                        "title VARCHAR(255) NOT NULL, " +
-                                        "author VARCHAR(255) NOT NULL, " +
-                                        "edition VARCHAR(100), " +
-                                        "description TEXT, " +
-                                        "pdf_url VARCHAR(500) NOT NULL, " +
-                                        "uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
-                                        ")";
-                try (Statement stmt = conn.createStatement()) {
-                    stmt.execute(createTableSQL);
-                }
-
-                String title = request.getParameter("title");
-                String author = request.getParameter("author");
-                String edition = request.getParameter("edition");
-                String description = request.getParameter("description");
-                
-                Part filePart = request.getPart("pdfFile");
-                String fileName = filePart.getSubmittedFileName();
-                
-                String applicationPath = request.getServletContext().getRealPath("");
-                String uploadFilePath = applicationPath + File.separator + UPLOAD_DIR;
-                
-                File fileSaveDir = new File(uploadFilePath);
-                if (!fileSaveDir.exists()) {
-                    fileSaveDir.mkdirs();
-                }
-                
-                String savePath = uploadFilePath + File.separator + fileName;
-                filePart.write(savePath);
-                
-                String pdfUrl = UPLOAD_DIR + "/" + fileName;
-                
-                String query = "INSERT INTO ebooks (title, author, edition, description, pdf_url) VALUES (?, ?, ?, ?, ?)";
-                PreparedStatement pstmt = conn.prepareStatement(query);
-                pstmt.setString(1, title);
-                pstmt.setString(2, author);
-                pstmt.setString(3, edition);
-                pstmt.setString(4, description);
-                pstmt.setString(5, pdfUrl);
-                pstmt.executeUpdate();
-                pstmt.close();
-                
-                response.getWriter().write("{\"status\":\"success\"}");
-                
-            } else if ("delete".equals(action)) {
-                String id = request.getParameter("id");
-                String query = "DELETE FROM ebooks WHERE id = ?";
-                PreparedStatement pstmt = conn.prepareStatement(query);
-                pstmt.setString(1, id);
-                pstmt.executeUpdate();
-                pstmt.close();
-                
-                response.getWriter().write("{\"status\":\"success\"}");
-            }
-            conn.close();
-        } catch (Exception e) {
-            response.getWriter().write("{\"status\":\"error\", \"message\":\"" + e.getMessage().replace("\"", "\\\"") + "\"}");
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("user_id") == null) {
+            response.setStatus(403);
+            response.getWriter().write("{\"status\":\"error\",\"message\":\"Please log in as administrator.\"}");
+            return;
         }
+        try {
+            request.setCharacterEncoding("UTF-8");
+            String action = request.getParameter("action");
+            if ("upload".equals(action)) upload(request, response);
+            else if ("delete".equals(action)) delete(request, response);
+            else response.getWriter().write("{\"status\":\"error\",\"message\":\"Invalid action\"}");
+        } catch (Exception e) {
+            log("E-book action failed", e);
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            response.getWriter().write("{\"status\":\"error\",\"message\":\"E-book operation failed. Check server log.\"}");
+        }
+    }
+
+    private void upload(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        String title = clean(request.getParameter("title"));
+        String author = clean(request.getParameter("author"));
+        String edition = clean(request.getParameter("edition"));
+        String description = clean(request.getParameter("description"));
+        Part part = request.getPart("pdfFile");
+        if (title == null || author == null || part == null || part.getSize() == 0) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().write("{\"status\":\"error\",\"message\":\"Title, author and PDF file are required.\"}");
+            return;
+        }
+        String submitted = part.getSubmittedFileName();
+        if (submitted == null || !submitted.toLowerCase().endsWith(".pdf")) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().write("{\"status\":\"error\",\"message\":\"Only PDF files are allowed.\"}");
+            return;
+        }
+        byte[] signature = new byte[5];
+        try (java.io.InputStream input = part.getInputStream()) {
+            if (input.readNBytes(signature, 0, 5) != 5 ||
+                    !new String(signature, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                response.getWriter().write("{\"status\":\"error\",\"message\":\"The selected file is not a valid PDF.\"}");
+                return;
+            }
+        }
+        String fileName = UUID.randomUUID().toString().replace("-", "") + ".pdf";
+        File destination = storage().resolve(fileName).toFile();
+        try (java.io.InputStream input = part.getInputStream()) {
+            Files.copy(input, destination.toPath());
+        }
+        String relativeUrl = UPLOAD_DIR + "/" + fileName;
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                 "INSERT INTO ebooks (title, author, edition, description, pdf_url) VALUES (?, ?, ?, ?, ?)")) {
+            ps.setString(1, title);
+            ps.setString(2, author);
+            ps.setString(3, edition);
+            ps.setString(4, description);
+            ps.setString(5, relativeUrl);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            Files.deleteIfExists(destination.toPath());
+            throw e;
+        }
+        response.getWriter().write("{\"status\":\"success\"}");
+    }
+
+    private void delete(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        int id;
+        try { id = Integer.parseInt(request.getParameter("id")); }
+        catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().write("{\"status\":\"error\",\"message\":\"Invalid e-book ID\"}");
+            return;
+        }
+        String path = null;
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement find = con.prepareStatement("SELECT pdf_url FROM ebooks WHERE id=?")) {
+            find.setInt(1, id);
+            try (ResultSet rs = find.executeQuery()) { if (rs.next()) path = rs.getString(1); }
+            if (path == null) {
+                response.getWriter().write("{\"status\":\"error\",\"message\":\"E-book not found\"}");
+                return;
+            }
+            try (PreparedStatement del = con.prepareStatement("DELETE FROM ebooks WHERE id=?")) {
+                del.setInt(1, id);
+                del.executeUpdate();
+            }
+        }
+        // Keep physical files so existing student download records remain usable.
+
+        response.getWriter().write("{\"status\":\"success\"}");
+    }
+
+    private String clean(String value) {
+        if (value == null) return null;
+        String v = value.trim();
+        return v.isEmpty() ? null : v;
     }
 }

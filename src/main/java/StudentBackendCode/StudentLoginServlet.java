@@ -30,10 +30,10 @@ public class StudentLoginServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final Logger LOGGER = Logger.getLogger(StudentLoginServlet.class.getName());
 
-    private static final String DB_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&failOverReadOnly=false&serverTimezone=UTC";
-    private static final String DB_USER = "avnadmin";
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/lib_mng_db?useSSL=false&serverTimezone=UTC";
+    private static final String DB_USER = "root";
     // Restored the working password so the live server can successfully connect
-    private static final String DB_PASS = "AVNS_M_y84BDpUY38oAAS0w1";
+    private static final String DB_PASS = System.getenv().getOrDefault("LIB_DB_PASSWORD", "");
 
     private String getParameterRobust(HttpServletRequest request, String paramName) throws IOException, ServletException {
         String value = request.getParameter(paramName);
