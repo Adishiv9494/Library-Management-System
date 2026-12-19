@@ -5,9 +5,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class check {
-	private static final String DB_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&serverTimezone=UTC";
-	private static final String DB_USER = "avnadmin";
-	private static final String DB_PASSWORD = "AVNS_M_y84BDpUY38oAAS0w1";
+	private static final String DB_URL = "jdbc:mysql://localhost:3306/lib_mng_db?useSSL=false&serverTimezone=UTC";
+	private static final String DB_USER = "root";
+	private static final String DB_PASSWORD = System.getenv().getOrDefault("LIB_DB_PASSWORD", "");
 
     public static void main(String[] args) {
         try {

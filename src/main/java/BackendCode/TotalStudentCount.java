@@ -14,7 +14,7 @@ public class TotalStudentCount extends HttpServlet {
         response.setContentType("text/plain");
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            Connection conn = DriverManager.getConnection("jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&failOverReadOnly=false&serverTimezone=UTC", "avnadmin", "AVNS_M_y84BDpUY38oAAS0w1");
+            Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/lib_mng_db?useSSL=false&serverTimezone=UTC", "root", System.getenv().getOrDefault("LIB_DB_PASSWORD", ""));
             
             // Accurately sum all students across all course tables
             String query = "SELECT " +

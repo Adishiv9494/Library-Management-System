@@ -25,9 +25,9 @@ import java.util.Base64;
 public class LibloginSignup extends HttpServlet {
     
     // Database configuration - Restored robust URL and real password
-    private static final String DB_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&failOverReadOnly=false&serverTimezone=UTC";
-    private static final String DB_USER = "avnadmin";
-    private static final String DB_PASSWORD = "AVNS_M_y84BDpUY38oAAS0w1";
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/lib_mng_db?useSSL=false&serverTimezone=UTC";
+    private static final String DB_USER = "root";
+    private static final String DB_PASSWORD = System.getenv().getOrDefault("LIB_DB_PASSWORD", "");
 
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
@@ -188,6 +188,7 @@ public class LibloginSignup extends HttpServlet {
                 return;
             }
             
+            if (!BackendCode.RegistrationOtpServlet.consume(request, email, "ADMIN")) { sendErrorResponse(out, "Verify your email before registration"); return; }
             // Check if email exists
             if (isEmailExists(email)) {
                 sendErrorResponse(out, "Email already registered");
@@ -221,7 +222,7 @@ public class LibloginSignup extends HttpServlet {
                 stmt.setString(6, "active");
                 stmt.setTimestamp(7, new java.sql.Timestamp(now.getTime()));
                 stmt.setTimestamp(8, new java.sql.Timestamp(now.getTime()));
-                stmt.setBoolean(9, false);
+                stmt.setBoolean(9, true);
                 stmt.setString(10, verificationToken);
                 
                 int affectedRows = stmt.executeUpdate();

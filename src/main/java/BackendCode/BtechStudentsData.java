@@ -17,9 +17,9 @@ public class BtechStudentsData extends HttpServlet {
         System.out.println("File Path: " + filePath);
 
         // Database credentials
-        String dbURL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&serverTimezone=UTC";
-        String dbUser = "avnadmin";
-        String dbPassword = "AVNS_M_y84BDpUY38oAAS0w1";
+        String dbURL = "jdbc:mysql://localhost:3306/lib_mng_db?useSSL=false&serverTimezone=UTC";
+        String dbUser = "root";
+        String dbPassword = System.getenv().getOrDefault("LIB_DB_PASSWORD", "");
 
         // Counters for success and failures
         int successCount = 0;

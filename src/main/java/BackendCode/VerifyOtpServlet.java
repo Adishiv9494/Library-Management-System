@@ -1,28 +1,19 @@
 package BackendCode;
-
 import java.io.IOException;
-
-import jakarta.servlet.ServletException;
+import java.sql.*;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-
+import jakarta.servlet.http.*;
 @WebServlet("/VerifyOtpServlet")
 public class VerifyOtpServlet extends HttpServlet {
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        
-        int enteredOtp = Integer.parseInt(request.getParameter("otp"));
-        
-        HttpSession session = request.getSession();
-        Integer sessionOtp = (Integer) session.getAttribute("otp");
-
-        // Verify if the OTP matches
-        if (sessionOtp != null && enteredOtp == sessionOtp) {
-            response.getWriter().write("success");
-        } else {
-            response.getWriter().write("error");
-        }
-    }
+ protected void doPost(HttpServletRequest req,HttpServletResponse res)throws IOException {
+  res.setContentType("text/plain;charset=UTF-8"); res.setHeader("Cache-Control","no-store"); HttpSession s=req.getSession(false);
+  if(s==null){res.getWriter().write("expired");return;}
+  synchronized(s){ Integer otp=(Integer)s.getAttribute("otp"); Long expiry=(Long)s.getAttribute("otpExpiry"); Integer attempts=(Integer)s.getAttribute("otpAttempts");
+   if(otp==null || expiry==null || System.currentTimeMillis()>=expiry){res.getWriter().write("expired");return;}
+   if(attempts==null) attempts=0;
+   if(attempts>=5){res.getWriter().write("locked");return;}
+   if(!otp.toString().equals(req.getParameter("otp"))){s.setAttribute("otpAttempts",++attempts);res.getWriter().write(attempts>=5?"locked":"error");return;}
+   s.removeAttribute("otp"); s.setAttribute("otp_verified",true); res.getWriter().write("success");
+  }
+ }
 }

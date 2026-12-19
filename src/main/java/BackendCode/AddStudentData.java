@@ -20,9 +20,9 @@ public class AddStudentData extends HttpServlet {
     private static final long serialVersionUID = 1L;
     
     // Database configuration fixed
-    private static final String JDBC_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&serverTimezone=UTC";
-    private static final String JDBC_USER = "avnadmin";
-    private static final String JDBC_PASSWORD = "AVNS_M_y84BDpUY38oAAS0w1";
+    private static final String JDBC_URL = "jdbc:mysql://localhost:3306/lib_mng_db?useSSL=false&serverTimezone=UTC";
+    private static final String JDBC_USER = "root";
+    private static final String JDBC_PASSWORD = System.getenv().getOrDefault("LIB_DB_PASSWORD", "");
     
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         response.setContentType("application/json");

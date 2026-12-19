@@ -20,9 +20,9 @@ public class MCAStudents extends HttpServlet {
         response.setContentType("text/html");
         PrintWriter out = response.getWriter();
 
-        String dbURL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&serverTimezone=UTC";
-        String dbUser = "avnadmin";
-        String dbPassword = "AVNS_M_y84BDpUY38oAAS0w1";
+        String dbURL = "jdbc:mysql://localhost:3306/lib_mng_db?useSSL=false&serverTimezone=UTC";
+        String dbUser = "root";
+        String dbPassword = System.getenv().getOrDefault("LIB_DB_PASSWORD", "");
 
         int successCount = 0;
         int duplicateCount = 0;

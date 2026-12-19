@@ -11,9 +11,6 @@ import com.google.gson.Gson;
 @WebServlet("/IssueBook")
 public class IssueBook extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    private static final String JDBC_URL = "jdbc:mysql://library-db-service-adihpcl9598-1e40.k.aivencloud.com:18683/defaultdb?useSSL=true&requireSSL=true&autoReconnect=true&serverTimezone=UTC";
-    private static final String JDBC_USER = "avnadmin";
-    private static final String JDBC_PASSWORD = "AVNS_M_y84BDpUY38oAAS0w1";
 
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
@@ -39,15 +36,14 @@ public class IssueBook extends HttpServlet {
             if (crn.isEmpty() || accessionNo.isEmpty() || dueDateStr.isEmpty()) {
                 result.put("success", false);
                 result.put("message", "Required fields are missing");
-                out.print(new Gson().toJson(result));
+
                 return;
             }
             
             crn = crn.toUpperCase();
             int accessionNum = Integer.parseInt(accessionNo);
             
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
+            conn = DatabaseConnection.getConnection();
             conn.setAutoCommit(false);
             
             try {
@@ -79,7 +75,7 @@ public class IssueBook extends HttpServlet {
                         result.put("success", false);
                         result.put("isDefaulter", true); 
                         result.put("message", "You are a DEFAULTER. Total pending fine is ₹" + pendingFine + ". Book not issued.");
-                        out.print(new Gson().toJson(result));
+
                         return;
                     }
                 }
@@ -92,7 +88,7 @@ public class IssueBook extends HttpServlet {
                             result.put("success", false);
                             result.put("alreadyIssued", true);
                             result.put("message", "This book is not available in the library! Please check the book accession number.");
-                            out.print(new Gson().toJson(result));
+
                             return;
                         }
                     }
@@ -106,7 +102,7 @@ public class IssueBook extends HttpServlet {
                         result.put("success", false);
                         result.put("alreadyIssued", true);
                         result.put("message", "This book (Accession No: " + accessionNum + ") is already issued to another student!");
-                        out.print(new Gson().toJson(result));
+
                         return;
                     }
                 }
@@ -138,13 +134,17 @@ public class IssueBook extends HttpServlet {
                     }
                 }
             } catch (SQLException e) {
+                log("Book issue SQL failure", e);
                 if (conn != null) conn.rollback();
                 result.put("success", false);
                 result.put("message", "Database error: " + e.getMessage());
             } finally {
-                if (conn != null) { conn.setAutoCommit(true); conn.close(); }
+                if (conn != null) {
+                    try { conn.rollback(); } finally { conn.close(); }
+                }
             }
         } catch (Exception e) {
+            log("Book issue failed", e);
             result.put("success", false);
             result.put("message", "Error: " + e.getMessage());
         } finally {
